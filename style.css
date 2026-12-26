@@ -1,0 +1,94 @@
+:root {
+  --fondo: #15171c;
+  --piano: #20242c;
+  --bordo: #3a404c;
+  --testo: #eef0f4;
+  --tenue: #aab1bf;
+  --oro: #e3b341;
+  --accento: var(--oro);
+  --su-accento: #15171c;
+  --alto-nav: 58px;
+  color-scheme: dark;
+}
+/* Il colore dice sempre di chi è il turno. */
+body[data-turno='mio'] { --accento: #6db1ff; }
+body[data-turno='avv'] { --accento: #ff8a7a; }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--testo);
+  font: 17px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 12px calc(var(--alto-nav) + env(safe-area-inset-bottom) + 24px);
+}
+h1 { font-size: 1.5rem; line-height: 1.2; margin: 4px 0 12px; }
+h2 { font-size: 1.05rem; line-height: 1.3; margin: 22px 0 8px; color: var(--accento); }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--testo); outline-offset: 2px; }
+.nascosto { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* Barra dei tab, in basso a portata di pollice */
+nav.tab {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--piano);
+  border-top: 1px solid var(--bordo);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+nav.tab button { height: var(--alto-nav); padding: 0 4px; background: none; border: 0; border-top: 3px solid transparent; color: var(--tenue); font-size: 1rem; }
+nav.tab button[aria-current] { color: var(--testo); border-top-color: var(--accento); font-weight: 700; }
+
+/* Tab Armata */
+.campo { display: block; margin-bottom: 12px; color: var(--tenue); }
+.campo select { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 10px; background: var(--piano); color: var(--testo); border: 1px solid var(--bordo); border-radius: 8px; }
+.dp { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; margin: 0 -12px; padding: 10px 12px; background: var(--fondo); border-bottom: 1px solid var(--bordo); }
+.tacche { display: flex; gap: 4px; }
+.tacche i { width: 26px; height: 12px; border: 2px solid var(--accento); border-radius: 3px; }
+.tacche .piena { background: var(--accento); }
+.distaccamenti { list-style: none; margin: 0; padding: 0; }
+.distaccamenti label { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 2px; border-bottom: 1px solid var(--bordo); cursor: pointer; }
+.distaccamenti input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--accento); }
+.distaccamenti small { display: block; color: var(--tenue); font-size: .85rem; }
+.distaccamenti .spento { opacity: .5; cursor: default; }
+
+/* Voci apribili: bonus e stratagemmi */
+.nome { flex: 1; min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
+.cp { flex: none; align-self: flex-start; padding: 1px 8px; border: 1px solid var(--accento); border-radius: 6px; color: var(--accento); font-size: .9rem; font-weight: 700; white-space: nowrap; }
+.voce { margin-bottom: 8px; background: var(--piano); border: 1px solid var(--bordo); border-radius: 8px; }
+.voce summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; padding: 10px 12px; list-style: none; cursor: pointer; }
+.voce summary::-webkit-details-marker { display: none; }
+.voce:not(.strat) summary::after { content: '+'; flex: none; width: 1em; color: var(--tenue); font-size: 1.3rem; line-height: 1; text-align: center; }
+.voce[open]:not(.strat) summary::after { content: '−'; }
+.quando, .origine { flex-basis: 100%; color: var(--tenue); font-size: .92rem; line-height: 1.35; }
+.voce:not(.strat) .origine { order: 1; }
+.voce[open] .quando { display: none; }
+.testo { padding: 0 12px 12px; overflow-wrap: anywhere; }
+.testo ul, .testo ol { margin: 6px 0; padding-left: 20px; }
+.testo h4 { margin: 14px 0 2px; font-size: 1rem; }
+.testo table { width: 100%; margin: 8px 0; border-collapse: collapse; font-size: .92rem; }
+.testo td { padding: 5px 6px; border: 1px solid var(--bordo); vertical-align: top; }
+
+/* Tab Stratagemmi: turno e fase, sempre visibili */
+.comandi { position: sticky; top: 0; z-index: 1; margin: -12px -12px 0; padding: max(10px, env(safe-area-inset-top)) 12px 10px; background: var(--fondo); border-bottom: 1px solid var(--bordo); }
+.scelta { display: grid; gap: 6px; }
+.scelta.turno { grid-template-columns: 1fr 1fr; margin-bottom: 6px; }
+.scelta.fase { grid-template-columns: 1.4fr repeat(4, 1fr); gap: 5px; }
+.scelta button { min-width: 0; min-height: 48px; padding: 0 2px; background: var(--piano); border: 1px solid var(--bordo); border-radius: 8px; line-height: 1.15; }
+.scelta.fase button { font-size: clamp(.78rem, 3.7vw, 1rem); }
+.scelta button[aria-pressed='true'] { background: var(--accento); border-color: var(--accento); color: var(--su-accento); font-weight: 700; }
+.riassunto { margin: 12px 0 0; color: var(--tenue); }
+
+.vuoto { margin: 8px 0; color: var(--tenue); }
+.vuoto p { margin: 0 0 10px; }
+.principale { min-height: 48px; padding: 0 18px; background: var(--accento); color: var(--su-accento); border: 0; border-radius: 8px; font-weight: 700; }
+.fonte { margin: 20px 0 0; color: var(--tenue); font-size: .85rem; }
