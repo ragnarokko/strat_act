@@ -71,6 +71,39 @@
       <div class="testo">${s.testo}</div>
     </details>`;
 
+  // Alcune regole d'armata (i Ka’tah dei Custodes) contengono più abilità, ognuna col suo WHEN:
+  // nel tab Stratagemmi si mostrano una per una, solo nel momento in cui si possono usare.
+  const INTESTAZIONE_KATAH = /([A-Z]{4,})<br><br><b>KA’TAH ABILITY<\/b><br><br>/;
+
+  const abilita = (r) => {
+    const pezzi = r.testo.split(INTESTAZIONE_KATAH);
+    const elenco = [];
+    for (let i = 1; i < pezzi.length; i += 2) {
+      const testo = pezzi[i + 1].replace(/(<br>)+$/, '');
+      const inizio = testo.match(/WHEN:<\/b>\s*(.*?)<br>/)?.[1] ?? '';
+      const fase = FASI.find((x) => new RegExp(`\\b${x.id} phase`, 'i').test(inizio))?.id;
+      // Senza «Your» o «opponent’s» la fase vale in entrambi i turni.
+      const turni = /^your /i.test(inizio) ? ['mio'] : /opponent/i.test(inizio) ? ['avv'] : ['mio', 'avv'];
+      elenco.push({ nome: pezzi[i][0] + pezzi[i].slice(1).toLowerCase(), testo, momenti: turni.map((t) => `${fase}:${t}`) });
+    }
+    return elenco;
+  };
+
+  // I distaccamenti scelti possono aggiungere un effetto al loro Ka’tah preferito.
+  const conPreferito = (k) => {
+    let testo = k.testo;
+    const da = [];
+    for (const d of scelti()) {
+      for (const r of d.regole) {
+        const trovato = r.testo.match(/Favoured ka’tah:(?:<\/b>)?\s*(\w+)<br>(.*)$/i);
+        if (trovato?.[1].toLowerCase() !== k.nome.toLowerCase()) continue;
+        da.push(d.nome);
+        testo += `<h4>Preferito: ${esc(d.nome)}</h4>${trovato[2]}`;
+      }
+    }
+    return regola({ nome: k.nome, testo }, { origine: da.length ? `★ Preferito di ${da.join(', ')}` : '' });
+  };
+
   const serveArmata = (testo) => `
     <div class="vuoto"><p>${testo}</p><button type="button" class="principale" data-vai="armata">Scegli l'armata</button></div>`;
 
@@ -157,9 +190,11 @@
       ...scelti().map((d) => ({ nome: d.nome, voci: d.stratagemmi.filter(adesso), senza: !d.stratagemmi.length })),
       { nome: 'Comuni (Core)', voci: DATI.core.filter(adesso) },
     ];
+    const katah = f?.regole.filter((r) => r.principale).flatMap(abilita) ?? [];
     const bonus = f
       ? [
-          ...f.regole.filter((r) => r.principale && adesso(r)).map((r) => regola(r, { origine: f.nome })),
+          // La regola che contiene i Ka’tah resta intera solo nel tab Bonus.
+          ...f.regole.filter((r) => r.principale && !abilita(r).length && adesso(r)).map((r) => regola(r, { origine: f.nome })),
           ...scelti().flatMap((d) => d.regole.filter(adesso).map((r) => regola(r, { origine: d.nome }))),
         ]
       : [];
@@ -172,6 +207,9 @@
       </div>
       <p class="riassunto" role="status">${plurale(totale, 'stratagemma', 'stratagemmi')} in ${FASI.find((x) => x.id === stato.fase).nome}, ${TURNI.find((x) => x.id === stato.turno).nome.toLowerCase()}</p>
       ${scelti().length ? '' : serveArmata('Nessun distaccamento scelto: qui sotto ci sono solo gli stratagemmi comuni.')}
+      ${katah.length ? `
+        <h2>Ka’tah</h2>
+        ${katah.filter(adesso).map(conPreferito).join('') || '<p class="vuoto">Nessuno in questa fase.</p>'}` : ''}
       ${gruppi.map((g) => `
         <h2>${esc(g.nome)}</h2>
         ${g.voci.map(stratagemma).join('') || `<p class="vuoto">${g.senza ? 'Wahapedia non riporta stratagemmi per questo distaccamento.' : 'Nessuno in questa fase.'}</p>`}`).join('')}
