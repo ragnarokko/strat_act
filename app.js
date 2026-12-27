@@ -14,6 +14,10 @@
     { id: 'mio', nome: 'Turno mio' },
     { id: 'avv', nome: 'Turno avversario' },
   ];
+  const LATI = [
+    { id: 'io', nome: 'Io' },
+    { id: 'avv', nome: 'Avversario' },
+  ];
   const pagina = document.getElementById('pagina');
   const DATI = window.DATI;
   if (!DATI) {
@@ -23,21 +27,33 @@
 
   // ---------------------------------------------------------------- stato
 
-  const stato = { tab: 'armata', fazione: '', capitolo: '', distaccamenti: [], fase: 'command', turno: 'mio' };
+  // `lato` è l'esercito che si sta guardando; `turno` è sempre riferito a me, chiunque si guardi.
+  const vuoto = () => ({ fazione: '', capitolo: '', distaccamenti: [] });
+  const stato = { tab: 'armata', lato: 'io', fase: 'command', turno: 'mio', eserciti: { io: vuoto(), avv: vuoto() } };
+  const copia = (da, a) => {
+    for (const k of Object.keys(a)) if (k !== 'eserciti' && typeof da?.[k] === typeof a[k]) a[k] = da[k];
+  };
   try {
     const salvato = JSON.parse(localStorage.getItem(CHIAVE)) ?? {};
-    for (const k of Object.keys(stato)) if (typeof salvato[k] === typeof stato[k]) stato[k] = salvato[k];
+    copia(salvato, stato);
+    // Prima c'era un solo esercito, salvato direttamente nello stato: diventa il mio.
+    copia(salvato.eserciti?.io ?? salvato, stato.eserciti.io);
+    copia(salvato.eserciti?.avv, stato.eserciti.avv);
   } catch { /* niente di salvato o memoria non disponibile */ }
 
-  const fazione = () => DATI.fazioni.find((f) => f.id === stato.fazione);
-  const scelti = () => fazione()?.distaccamenti.filter((d) => stato.distaccamenti.includes(d.id)) ?? [];
-  const dpUsati = () => scelti().reduce((n, d) => n + d.dp, 0);
+  const esercito = () => stato.eserciti[stato.lato];
+  const fazione = (e = esercito()) => DATI.fazioni.find((f) => f.id === e.fazione);
+  const scelti = (e = esercito()) => fazione(e)?.distaccamenti.filter((d) => e.distaccamenti.includes(d.id)) ?? [];
+  const dpUsati = (e = esercito()) => scelti(e).reduce((n, d) => n + d.dp, 0);
 
   // Uno stato salvato può non valere più dopo un aggiornamento dei dati.
-  if (!Array.isArray(stato.distaccamenti)) stato.distaccamenti = [];
-  if (!fazione()) Object.assign(stato, { fazione: '', capitolo: '', distaccamenti: [] });
-  stato.distaccamenti = scelti().map((d) => d.id);
-  if (dpUsati() > LIMITE_DP) stato.distaccamenti = [];
+  for (const e of Object.values(stato.eserciti)) {
+    if (!Array.isArray(e.distaccamenti)) e.distaccamenti = [];
+    if (!fazione(e)) Object.assign(e, vuoto());
+    e.distaccamenti = scelti(e).map((d) => d.id);
+    if (dpUsati(e) > LIMITE_DP) e.distaccamenti = [];
+  }
+  if (!LATI.some((l) => l.id === stato.lato)) stato.lato = 'io';
   if (!FASI.some((f) => f.id === stato.fase)) stato.fase = 'command';
   if (!TURNI.some((t) => t.id === stato.turno)) stato.turno = 'mio';
   if (!['armata', 'bonus', 'fasi'].includes(stato.tab)) stato.tab = 'armata';
@@ -107,6 +123,16 @@
   const serveArmata = (testo) => `
     <div class="vuoto"><p>${testo}</p><button type="button" class="principale" data-vai="armata">Scegli l'armata</button></div>`;
 
+  const mio = () => stato.lato === 'io';
+
+  const sceltaLato = () => `
+    <div class="scelta lato" role="group" aria-label="Esercito da vedere">
+      ${LATI.map((l) => `
+        <button type="button" data-lato="${l.id}" aria-pressed="${l.id === stato.lato}">
+          <small>${l.nome}</small><span>${esc(fazione(stato.eserciti[l.id])?.nome ?? 'Da scegliere')}</span>
+        </button>`).join('')}
+    </div>`;
+
   // ---------------------------------------------------------------- tab 1: armata
 
   function vistaArmata() {
@@ -114,11 +140,12 @@
     const usati = dpUsati();
     const mancano = LIMITE_DP - usati;
     let html = `
-      <h1>Armata</h1>
+      <div class="comandi">${sceltaLato()}</div>
+      <h1>${mio() ? 'La mia armata' : 'Armata avversaria'}</h1>
       <label class="campo">Fazione
         <select id="fazione">
           <option value="">Scegli la fazione…</option>
-          ${DATI.fazioni.map((x) => `<option value="${x.id}"${x.id === stato.fazione ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}
+          ${DATI.fazioni.map((x) => `<option value="${x.id}"${x.id === esercito().fazione ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}
         </select>
       </label>`;
     if (f) {
@@ -128,12 +155,12 @@
           <label class="campo">Capitolo
             <select id="capitolo">
               <option value="">Tutti</option>
-              ${capitoli.map((c) => `<option${c === stato.capitolo ? ' selected' : ''}>${esc(c)}</option>`).join('')}
+              ${capitoli.map((c) => `<option${c === esercito().capitolo ? ' selected' : ''}>${esc(c)}</option>`).join('')}
             </select>
           </label>`;
       }
       const capitoloScelto = scelti().find((d) => d.capitolo)?.capitolo;
-      const visibili = f.distaccamenti.filter((d) => !stato.capitolo || !d.capitolo || d.capitolo === stato.capitolo);
+      const visibili = f.distaccamenti.filter((d) => !esercito().capitolo || !d.capitolo || d.capitolo === esercito().capitolo);
       html += `
         <div class="dp" role="status">
           <span class="tacche" aria-hidden="true">${Array.from({ length: LIMITE_DP }, (_, i) => `<i class="${i < usati ? 'piena' : ''}"></i>`).join('')}</span>
@@ -142,7 +169,7 @@
         <h2>Distaccamenti</h2>
         <ul class="distaccamenti">
           ${visibili.map((d) => {
-            const scelto = stato.distaccamenti.includes(d.id);
+            const scelto = esercito().distaccamenti.includes(d.id);
             const altroCapitolo = !scelto && capitoloScelto && d.capitolo && d.capitolo !== capitoloScelto;
             const troppi = !scelto && d.dp > mancano;
             const note = [d.capitolo, d.disposizione].filter(Boolean).join(' · ');
@@ -162,10 +189,12 @@
 
   function vistaBonus() {
     const f = fazione();
-    if (!f) return `<h1>Bonus armata</h1>${serveArmata('Scegli una fazione per vedere i suoi bonus.')}`;
+    const testata = `
+      <div class="comandi">${sceltaLato()}</div>
+      <h1>${mio() ? 'I miei bonus' : 'Bonus avversari'}</h1>`;
+    if (!f) return `${testata}${serveArmata('Scegli una fazione per vedere i suoi bonus.')}`;
     const altre = f.regole.filter((r) => !r.principale);
-    return `
-      <h1>Bonus armata</h1>
+    return `${testata}
       <h2>${esc(f.nome)}</h2>
       ${f.regole.filter((r) => r.principale).map((r) => regola(r, { aperta: true })).join('')}
       ${scelti().map((d) => `
@@ -184,7 +213,9 @@
 
   function vistaFasi() {
     const f = fazione();
-    const momento = `${stato.fase}:${stato.turno}`;
+    // I momenti sono scritti dal punto di vista di chi usa la regola: per l'avversario il turno si inverte.
+    const suoTurno = (stato.turno === 'mio') === mio();
+    const momento = `${stato.fase}:${suoTurno ? 'mio' : 'avv'}`;
     const adesso = (x) => x.momenti.includes(momento);
     const gruppi = [
       ...scelti().map((d) => ({ nome: d.nome, voci: d.stratagemmi.filter(adesso), senza: !d.stratagemmi.length })),
@@ -202,10 +233,12 @@
     return `
       <h1 class="nascosto">Stratagemmi</h1>
       <div class="comandi">
+        ${sceltaLato()}
         ${gruppoScelta('turno', TURNI, stato.turno, 'Di chi è il turno')}
         ${gruppoScelta('fase', FASI, stato.fase, 'Fase')}
       </div>
       <p class="riassunto" role="status">${plurale(totale, 'stratagemma', 'stratagemmi')} in ${FASI.find((x) => x.id === stato.fase).nome}, ${TURNI.find((x) => x.id === stato.turno).nome.toLowerCase()}</p>
+      ${mio() ? '' : '<p class="fonte nota">Stai guardando l’avversario: nei testi «your» e «friendly» indicano lui, «opponent» e «enemy» indicano te.</p>'}
       ${scelti().length ? '' : serveArmata('Nessun distaccamento scelto: qui sotto ci sono solo gli stratagemmi comuni.')}
       ${katah.length ? `
         <h2>Ka’tah</h2>
@@ -241,8 +274,9 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    const { tab, vai, fase, turno } = b.dataset;
+    const { tab, vai, lato, fase, turno } = b.dataset;
     if (tab || vai) stato.tab = tab || vai;
+    else if (lato) stato.lato = lato;
     else if (fase) stato.fase = fase;
     else if (turno) stato.turno = turno;
     else return;
@@ -251,14 +285,15 @@
 
   pagina.addEventListener('change', (e) => {
     const { id, value, checked, dataset } = e.target;
-    if (id === 'fazione') Object.assign(stato, { fazione: value, capitolo: '', distaccamenti: [] });
+    const armata = esercito();
+    if (id === 'fazione') Object.assign(armata, vuoto(), { fazione: value });
     else if (id === 'capitolo') {
-      stato.capitolo = value;
+      armata.capitolo = value;
       // Restano solo i distaccamenti compatibili col capitolo.
-      stato.distaccamenti = scelti().filter((d) => !value || !d.capitolo || d.capitolo === value).map((d) => d.id);
+      armata.distaccamenti = scelti().filter((d) => !value || !d.capitolo || d.capitolo === value).map((d) => d.id);
     } else if (dataset.distaccamento) {
-      stato.distaccamenti = stato.distaccamenti.filter((x) => x !== dataset.distaccamento);
-      if (checked) stato.distaccamenti.push(dataset.distaccamento);
+      armata.distaccamenti = armata.distaccamenti.filter((x) => x !== dataset.distaccamento);
+      if (checked) armata.distaccamenti.push(dataset.distaccamento);
     } else return;
     disegna();
   });

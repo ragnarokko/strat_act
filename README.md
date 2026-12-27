@@ -1,10 +1,12 @@
 # Strat Act
 
-Sito per telefono: scegli l'armata di Warhammer 40.000 (11ª edizione) e vedi gli stratagemmi usabili nella fase in corso.
+Sito per telefono: scegli la tua armata di Warhammer 40.000 (11ª edizione) e quella avversaria, e vedi gli stratagemmi usabili nella fase in corso.
 
 1. **Armata**: fazione (e capitolo per gli Space Marines) e distaccamenti, fino a 3 DP.
 2. **Bonus**: regole d'armata e regole dei distaccamenti scelti.
 3. **Stratagemmi**: turno (mio / avversario) e fase (Command, Move, Shoot, Charge, Fight). Mostra gli stratagemmi dei distaccamenti e quelli Core usabili in quel momento, più i bonus da ricordare.
+
+In cima a ogni tab due tasti scelgono quale esercito vedere, il mio o quello avversario. «Turno mio» è sempre il mio turno reale: guardando l'avversario, il sito mostra ciò che lui può usare in quel turno.
 
 Le scelte restano salvate nel browser. Nessuna installazione né build: sono file statici.
 

@@ -38,7 +38,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action
 nav.tab {
   position: fixed;
   inset: auto 0 0;
-  z-index: 2;
+  z-index: 3;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: var(--piano);
@@ -51,7 +51,7 @@ nav.tab button[aria-current] { color: var(--testo); border-top-color: var(--acce
 /* Tab Armata */
 .campo { display: block; margin-bottom: 12px; color: var(--tenue); }
 .campo select { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 10px; background: var(--piano); color: var(--testo); border: 1px solid var(--bordo); border-radius: 8px; }
-.dp { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; margin: 0 -12px; padding: 10px 12px; background: var(--fondo); border-bottom: 1px solid var(--bordo); }
+.dp { position: sticky; top: calc(max(10px, env(safe-area-inset-top)) + 59px); z-index: 1; display: flex; align-items: center; gap: 12px; margin: 0 -12px; padding: 10px 12px; background: var(--fondo); border-bottom: 1px solid var(--bordo); }
 .tacche { display: flex; gap: 4px; }
 .tacche i { width: 26px; height: 12px; border: 2px solid var(--accento); border-radius: 3px; }
 .tacche .piena { background: var(--accento); }
@@ -78,9 +78,18 @@ nav.tab button[aria-current] { color: var(--testo); border-top-color: var(--acce
 .testo table { width: 100%; margin: 8px 0; border-collapse: collapse; font-size: .92rem; }
 .testo td { padding: 5px 6px; border: 1px solid var(--bordo); vertical-align: top; }
 
-/* Tab Stratagemmi: turno e fase, sempre visibili */
-.comandi { position: sticky; top: 0; z-index: 1; margin: -12px -12px 0; padding: max(10px, env(safe-area-inset-top)) 12px 10px; background: var(--fondo); border-bottom: 1px solid var(--bordo); }
+/* Comandi sempre visibili: esercito in ogni tab, turno e fase in Stratagemmi */
+.comandi { position: sticky; top: 0; z-index: 2; margin: -12px -12px 12px; padding: max(10px, env(safe-area-inset-top)) 12px 10px; background: var(--fondo); border-bottom: 1px solid var(--bordo); }
 .scelta { display: grid; gap: 6px; }
+.scelta.lato { grid-template-columns: 1fr 1fr; }
+.scelta.lato:not(:last-child) { margin-bottom: 6px; }
+.scelta.lato button { height: 48px; padding: 0 8px; overflow: hidden; }
+.scelta.lato small, .scelta.lato span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scelta.lato small { color: var(--tenue); font-size: .75rem; }
+.scelta.lato span { font-size: .95rem; }
+/* Colore neutro: l'accento resta riservato al turno. */
+.scelta.lato button[aria-pressed='true'] { background: var(--testo); border-color: var(--testo); }
+.scelta.lato button[aria-pressed='true'] small { color: inherit; }
 .scelta.turno { grid-template-columns: 1fr 1fr; margin-bottom: 6px; }
 .scelta.fase { grid-template-columns: 1.4fr repeat(4, 1fr); gap: 5px; }
 .scelta button { min-width: 0; min-height: 48px; padding: 0 2px; background: var(--piano); border: 1px solid var(--bordo); border-radius: 8px; line-height: 1.15; }
@@ -88,6 +97,7 @@ nav.tab button[aria-current] { color: var(--testo); border-top-color: var(--acce
 .scelta button[aria-pressed='true'] { background: var(--accento); border-color: var(--accento); color: var(--su-accento); font-weight: 700; }
 .riassunto { margin: 12px 0 0; color: var(--tenue); }
 
+.nota { margin-top: 6px; }
 .vuoto { margin: 8px 0; color: var(--tenue); }
 .vuoto p { margin: 0 0 10px; }
 .principale { min-height: 48px; padding: 0 18px; background: var(--accento); color: var(--su-accento); border: 0; border-radius: 8px; font-weight: 700; }
